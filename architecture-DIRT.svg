@@ -1,0 +1,207 @@
+<svg width="680" viewBox="0 0 680 1060" xmlns="http://www.w3.org/2000/svg" role="img" style="font-family: ui-sans-serif, system-ui, sans-serif; background: white;">
+  <title>DIRT MapReduce — System Architecture</title>
+  <desc>Six-stage MapReduce pipeline implementing the DIRT algorithm on AWS EMR.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text { font-family: ui-sans-serif, system-ui, sans-serif; fill: #1a1a1a; }
+      .th { font-size: 14px; font-weight: 600; }
+      .ts { font-size: 12px; fill: #555; }
+    </style>
+  </defs>
+
+  <!-- ── App.java launcher ── -->
+  <rect x="30" y="22" width="620" height="52" rx="12" fill="none" stroke="#b4b2a9" stroke-width="1" stroke-dasharray="6 3"/>
+  <text font-size="11" x="340" y="15" text-anchor="middle" fill="#888780" font-family="ui-sans-serif,system-ui,sans-serif">Local launcher</text>
+  <rect x="46" y="30" width="588" height="36" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text class="th" fill="#3C3489" x="340" y="46" text-anchor="middle" dominant-baseline="central">App.java — submits EMR job flow</text>
+  <text class="ts" fill="#534AB7" x="340" y="60" text-anchor="middle" dominant-baseline="central">3 × m5.xlarge · emr-6.10.0 · us-east-1a · input + pos/neg-preds + output as args</text>
+
+  <!-- ── AWS EMR boundary ── -->
+  <rect x="30" y="100" width="620" height="940" rx="16" fill="none" stroke="#b4b2a9" stroke-width="1" stroke-dasharray="6 3"/>
+  <text font-size="11" x="340" y="92" text-anchor="middle" fill="#888780" font-family="ui-sans-serif,system-ui,sans-serif">AWS EMR Cluster (us-east-1a) — 3 × m5.xlarge</text>
+
+  <!-- S3 inputs -->
+  <rect x="46" y="116" width="228" height="66" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text class="th" fill="#854F0B" x="160" y="140" text-anchor="middle" dominant-baseline="central">Syntactic N-grams (S3)</text>
+  <text class="ts" fill="#BA7517" x="160" y="160" text-anchor="middle" dominant-baseline="central">head TAB dep-parse TAB freq</text>
+
+  <rect x="292" y="116" width="192" height="66" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text class="th" fill="#854F0B" x="388" y="140" text-anchor="middle" dominant-baseline="central">pos/neg-preds (S3)</text>
+  <text class="ts" fill="#BA7517" x="388" y="160" text-anchor="middle" dominant-baseline="central">path-pair test templates</text>
+
+  <rect x="502" y="116" width="134" height="66" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text class="th" fill="#854F0B" x="569" y="140" text-anchor="middle" dominant-baseline="central">JAR (S3)</text>
+  <text class="ts" fill="#BA7517" x="569" y="160" text-anchor="middle" dominant-baseline="central">DIRT-MapReduce.jar</text>
+
+  <!-- JOB 1 -->
+  <rect x="40" y="204" width="606" height="148" rx="10" fill="none" stroke="#b4b2a9" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <text class="th" fill="#888780" x="343" y="196" text-anchor="middle">Job 1 — Path extraction &amp; count aggregation</text>
+
+  <rect x="56" y="216" width="196" height="104" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text class="th" fill="#712B13" x="154" y="239" text-anchor="middle" dominant-baseline="central">DirtMapper</text>
+  <text class="ts" fill="#993C1D" x="154" y="258" text-anchor="middle" dominant-baseline="central">parse dep tree → (verb, prep)</text>
+  <text class="ts" fill="#993C1D" x="154" y="274" text-anchor="middle" dominant-baseline="central">extract X (nsubj) Y (dobj/pobj)</text>
+  <text class="ts" fill="#993C1D" x="154" y="290" text-anchor="middle" dominant-baseline="central">emit 4 keys: (p,s,w) (p,s,*)</text>
+  <text class="ts" fill="#993C1D" x="154" y="306" text-anchor="middle" dominant-baseline="central">(*,s,w)  (TOTAL,s)</text>
+
+  <rect x="280" y="216" width="180" height="104" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text class="th" fill="#712B13" x="370" y="250" text-anchor="middle" dominant-baseline="central">DirtReducer</text>
+  <text class="ts" fill="#993C1D" x="370" y="270" text-anchor="middle" dominant-baseline="central">sums all counts</text>
+  <text class="ts" fill="#993C1D" x="370" y="286" text-anchor="middle" dominant-baseline="central">path·slot·word → total</text>
+
+  <rect x="484" y="216" width="148" height="104" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+  <text class="th" fill="#444441" x="558" y="245" text-anchor="middle" dominant-baseline="central">globals.txt</text>
+  <text class="ts" fill="#5F5E5A" x="558" y="264" text-anchor="middle" dominant-baseline="central">extracted post-job:</text>
+  <text class="ts" fill="#5F5E5A" x="558" y="280" text-anchor="middle" dominant-baseline="central">(*,slot,word) counts</text>
+  <text class="ts" fill="#5F5E5A" x="558" y="296" text-anchor="middle" dominant-baseline="central">+ TOTAL per slot</text>
+  <text class="ts" fill="#5F5E5A" x="558" y="312" text-anchor="middle" dominant-baseline="central">→ Distributed Cache</text>
+
+  <path d="M252 268 L278 268" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M460 268 L482 268" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text font-size="11" x="461" y="262" fill="#888780" font-family="ui-sans-serif,system-ui,sans-serif">filter</text>
+
+  <rect x="280" y="334" width="180" height="44" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text class="th" fill="#854F0B" x="370" y="354" text-anchor="middle" dominant-baseline="central">S3: output/job1</text>
+  <text class="ts" fill="#BA7517" x="370" y="370" text-anchor="middle" dominant-baseline="central">p·slot·word TAB count</text>
+  <path d="M370 320 L370 332" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- JOB 2 -->
+  <rect x="40" y="398" width="606" height="120" rx="10" fill="none" stroke="#b4b2a9" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <text class="th" fill="#888780" x="343" y="390" text-anchor="middle">Job 2 — Mutual Information MI(p, slot, w)</text>
+
+  <rect x="56" y="410" width="156" height="80" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text class="th" fill="#712B13" x="134" y="434" text-anchor="middle" dominant-baseline="central">MiMapper</text>
+  <text class="ts" fill="#993C1D" x="134" y="452" text-anchor="middle" dominant-baseline="central">skips * and TOTAL rows</text>
+  <text class="ts" fill="#993C1D" x="134" y="468" text-anchor="middle" dominant-baseline="central">key: (p, slot)</text>
+
+  <rect x="240" y="410" width="244" height="80" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text class="th" fill="#712B13" x="362" y="434" text-anchor="middle" dominant-baseline="central">MiReducer</text>
+  <text class="ts" fill="#993C1D" x="362" y="452" text-anchor="middle" dominant-baseline="central">reads globals from cache</text>
+  <text class="ts" fill="#993C1D" x="362" y="468" text-anchor="middle" dominant-baseline="central">MI = log( c(p,s,w)·Ns / c(p,s,*)·c(*,s,w) )</text>
+
+  <path d="M558 320 Q558 380 558 406 Q558 450 486 450" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text font-size="11" x="562" y="385" fill="#888780" font-family="ui-sans-serif,system-ui,sans-serif">cache</text>
+  <path d="M370 378 L370 408" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <path d="M212 450 L238 450" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="502" y="410" width="130" height="80" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text class="th" fill="#854F0B" x="567" y="434" text-anchor="middle" dominant-baseline="central">S3: output/job2</text>
+  <text class="ts" fill="#BA7517" x="567" y="452" text-anchor="middle" dominant-baseline="central">p·slot·word</text>
+  <text class="ts" fill="#BA7517" x="567" y="468" text-anchor="middle" dominant-baseline="central">TAB MI_score</text>
+  <path d="M484 450 L500 450" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- PathStrength -->
+  <rect x="40" y="548" width="296" height="100" rx="10" fill="none" stroke="#b4b2a9" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <text class="th" fill="#888780" x="188" y="540" text-anchor="middle">PathStrength — S(p, slot)</text>
+  <rect x="56" y="560" width="264" height="76" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text class="th" fill="#712B13" x="188" y="583" text-anchor="middle" dominant-baseline="central">PathStrengthMapper + Reducer</text>
+  <text class="ts" fill="#993C1D" x="188" y="601" text-anchor="middle" dominant-baseline="central">S(p,slot) = &#x3A3;&#x77; MI(p,slot,w)</text>
+  <text class="ts" fill="#993C1D" x="188" y="617" text-anchor="middle" dominant-baseline="central">sums MI scores per (path, slot)</text>
+
+  <!-- Job 3 -->
+  <rect x="354" y="548" width="292" height="100" rx="10" fill="none" stroke="#b4b2a9" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <text class="th" fill="#888780" x="500" y="540" text-anchor="middle">Job 3 — Shared filler contributions</text>
+  <rect x="368" y="560" width="264" height="76" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text class="th" fill="#712B13" x="500" y="583" text-anchor="middle" dominant-baseline="central">SimMapper + SimReducer</text>
+  <text class="ts" fill="#993C1D" x="500" y="601" text-anchor="middle" dominant-baseline="central">filter to test paths (from cache)</text>
+  <text class="ts" fill="#993C1D" x="500" y="617" text-anchor="middle" dominant-baseline="central">pair paths sharing slot filler w</text>
+
+  <!-- job2 → strength + job3 -->
+  <path d="M567 490 L567 525 Q567 548 500 560" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <path d="M567 490 L567 525 Q567 555 324 598 Q316 598 322 598" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <!-- pos/neg preds → job3 cache -->
+  <path d="M388 182 Q388 534 499 560" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <!-- strength output -->
+  <rect x="56" y="662" width="264" height="40" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text class="th" fill="#854F0B" x="188" y="680" text-anchor="middle" dominant-baseline="central">S3: output/strength</text>
+  <text class="ts" fill="#BA7517" x="188" y="696" text-anchor="middle" dominant-baseline="central">p·slot TAB S(p,slot)</text>
+  <path d="M188 636 L188 660" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- job3 output -->
+  <rect x="368" y="662" width="264" height="40" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text class="th" fill="#854F0B" x="500" y="680" text-anchor="middle" dominant-baseline="central">S3: output/job3</text>
+  <text class="ts" fill="#BA7517" x="500" y="696" text-anchor="middle" dominant-baseline="central">p1·p2·slot TAB MI_i + MI_j</text>
+  <path d="M500 636 L500 660" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- Job 4 -->
+  <rect x="354" y="722" width="292" height="80" rx="10" fill="none" stroke="#b4b2a9" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <text class="th" fill="#888780" x="500" y="714" text-anchor="middle">Job 4 — Intersection sum I(p1, p2, slot)</text>
+  <rect x="368" y="732" width="264" height="58" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text class="th" fill="#712B13" x="500" y="754" text-anchor="middle" dominant-baseline="central">IntersectionSumMapper + Reducer</text>
+  <text class="ts" fill="#993C1D" x="500" y="774" text-anchor="middle" dominant-baseline="central">I(p1,p2,slot) = &#x3A3;&#x77; (MI_i + MI_j)</text>
+  <path d="M500 702 L500 730" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="368" y="820" width="264" height="40" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text class="th" fill="#854F0B" x="500" y="838" text-anchor="middle" dominant-baseline="central">S3: output/job4</text>
+  <text class="ts" fill="#BA7517" x="500" y="854" text-anchor="middle" dominant-baseline="central">p1·p2·slot TAB I(p1,p2,slot)</text>
+  <path d="M500 790 L500 818" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- Job 5A -->
+  <rect x="40" y="722" width="296" height="138" rx="10" fill="none" stroke="#b4b2a9" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <text class="th" fill="#888780" x="188" y="714" text-anchor="middle">Job 5A — Join I with S(p, slot)</text>
+  <rect x="56" y="732" width="264" height="116" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text class="th" fill="#712B13" x="188" y="754" text-anchor="middle" dominant-baseline="central">MultipleInputs join</text>
+  <text class="ts" fill="#993C1D" x="188" y="773" text-anchor="middle" dominant-baseline="central">jobAIntersectionMapper (job4)</text>
+  <text class="ts" fill="#993C1D" x="188" y="789" text-anchor="middle" dominant-baseline="central">jobAStrengthMapper (strength)</text>
+  <text class="ts" fill="#993C1D" x="188" y="805" text-anchor="middle" dominant-baseline="central">→ jobAReducer joins on (p, slot)</text>
+  <text class="ts" fill="#993C1D" x="188" y="821" text-anchor="middle" dominant-baseline="central">emits I · S_left · S_right</text>
+  <text class="ts" fill="#993C1D" x="188" y="837" text-anchor="middle" dominant-baseline="central">for each (p1, p2, slot) pair</text>
+
+  <path d="M188 702 L188 730" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- job4 → 5A feed -->
+  <path d="M368 840 Q320 840 320 790 Q320 770 322 770 L322 790 Q322 848 305 848 L322 848" fill="none" stroke="#888780" stroke-width="0" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <!-- simpler: straight left from job4 output to 5A -->
+  <path d="M366 840 L322 840" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <rect x="56" y="872" width="264" height="40" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text class="th" fill="#854F0B" x="188" y="890" text-anchor="middle" dominant-baseline="central">S3: output/job5A</text>
+  <text class="ts" fill="#BA7517" x="188" y="906" text-anchor="middle" dominant-baseline="central">p1·p2·slot·side TAB I TAB S</text>
+  <path d="M188 848 L188 870" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- Job 5B + Job 6 + Final -->
+  <rect x="40" y="932" width="606" height="82" rx="10" fill="none" stroke="#b4b2a9" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <text class="th" fill="#888780" x="343" y="924" text-anchor="middle">Job 5B — sim(p1,p2,slot) = I / (S1+S2)   ·   Job 6 — Sim(p1,p2) = sqrt(simX × simY)</text>
+
+  <rect x="56" y="942" width="232" height="60" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text class="th" fill="#712B13" x="172" y="962" text-anchor="middle" dominant-baseline="central">SimSlotMapper + Reducer</text>
+  <text class="ts" fill="#993C1D" x="172" y="980" text-anchor="middle" dominant-baseline="central">sim(p1,p2,slot) = I / (S1 + S2)</text>
+
+  <rect x="316" y="942" width="232" height="60" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/>
+  <text class="th" fill="#3B6D11" x="432" y="962" text-anchor="middle" dominant-baseline="central">PairSimMapper + finalReducer</text>
+  <text class="ts" fill="#639922" x="432" y="980" text-anchor="middle" dominant-baseline="central">Sim(p1,p2) = sqrt( simX × simY )</text>
+
+  <rect x="566" y="942" width="66" height="60" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/>
+  <text class="th" fill="#3B6D11" x="599" y="963" text-anchor="middle" dominant-baseline="central">Final</text>
+  <text class="ts" fill="#639922" x="599" y="981" text-anchor="middle" dominant-baseline="central">p1·p2</text>
+  <text class="ts" fill="#639922" x="599" y="995" text-anchor="middle" dominant-baseline="central">TAB sim</text>
+
+  <path d="M288 972 L314 972" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M548 972 L564 972" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M188 912 L188 928 Q188 942 240 942" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <path d="M500 862 Q500 920 500 942" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <!-- S3 inputs → job1 -->
+  <path d="M160 182 L160 202 Q160 216 180 216" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <!-- App → cluster -->
+  <path d="M340 66 L340 98" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text font-size="11" x="348" y="86" fill="#555" font-family="ui-sans-serif,system-ui,sans-serif">RunJobFlow</text>
+
+  <!-- LEGEND -->
+  <rect x="40" y="1022" width="606" height="28" rx="8" fill="none" stroke="#d3d1c7" stroke-width="0.5"/>
+  <rect x="60"  y="1030" width="11" height="11" rx="2" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text font-size="11" x="76" y="1039" fill="#3C3489" font-family="ui-sans-serif,system-ui,sans-serif">Launcher</text>
+  <rect x="146" y="1030" width="11" height="11" rx="2" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+  <text font-size="11" x="162" y="1039" fill="#712B13" font-family="ui-sans-serif,system-ui,sans-serif">Mapper / Reducer</text>
+  <rect x="284" y="1030" width="11" height="11" rx="2" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/>
+  <text font-size="11" x="300" y="1039" fill="#3B6D11" font-family="ui-sans-serif,system-ui,sans-serif">Final output</text>
+  <rect x="370" y="1030" width="11" height="11" rx="2" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+  <text font-size="11" x="386" y="1039" fill="#854F0B" font-family="ui-sans-serif,system-ui,sans-serif">S3 storage</text>
+  <rect x="452" y="1030" width="11" height="11" rx="2" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+  <text font-size="11" x="468" y="1039" fill="#444441" font-family="ui-sans-serif,system-ui,sans-serif">Globals / cache</text>
+  <line x1="560" y1="1035" x2="596" y2="1035" stroke="#888780" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text font-size="11" x="601" y="1039" fill="#555" font-family="ui-sans-serif,system-ui,sans-serif">cache feed</text>
+</svg>
